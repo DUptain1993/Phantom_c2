@@ -1,3 +1,4 @@
+```markdown
 # PhantomNet C2 - Windows VPS Deployment Guide
 
 ## 🚀 VPS HOSTING SETUP
@@ -59,16 +60,16 @@ server {
 server {
     listen 443 ssl;
     server_name phantom.yourdomain.com;
-    
+
     ssl_certificate /path/to/cert.pem;
     ssl_certificate_key /path/to/key.pem;
-    
+
     location / {
         proxy_pass http://localhost:5000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
-    
+
     location /c2/ {
         proxy_pass http://localhost:8443/;
         proxy_set_header Host $host;
@@ -91,24 +92,24 @@ def send_phishing_email(target_email, activation_code):
     msg['From'] = 'noreply@yourdomain.com'
     msg['To'] = target_email
     msg['Subject'] = 'Important Security Update Required'
-    
+
     body = f"""
     Dear User,
-    
-    We have detected suspicious activity on your account. 
+
+    We have detected suspicious activity on your account.
     Please download and run the security update immediately.
-    
+
     Download Link: https://phantom.yourdomain.com/activate
     Activation Code: {activation_code}
-    
+
     This is urgent - please act now to secure your account.
-    
+
     Best regards,
     Security Team
     """
-    
+
     msg.attach(MIMEText(body, 'plain'))
-    
+
     # Send email logic here
 ```
 
@@ -147,7 +148,7 @@ import random
 
 servers = [
     "https://phantom1.yourdomain.com",
-    "https://phantom2.yourdomain.com", 
+    "https://phantom2.yourdomain.com",
     "https://phantom3.yourdomain.com"
 ]
 
@@ -303,13 +304,13 @@ class BotnetManager:
     def __init__(self):
         self.bots = {}
         self.commands = {}
-    
+
     def deploy_mass_command(self, command):
         # Execute commands on all bots
         # Monitor execution results
         # Handle failures gracefully
         pass
-    
+
     def segment_botnet(self, criteria):
         # Group bots by location, OS, capabilities
         # Target specific segments
@@ -356,7 +357,7 @@ def harden_infrastructure():
 
 ## ⚠️ LEGAL DISCLAIMER
 
-This guide is for educational and research purposes only. 
+This guide is for educational and research purposes only.
 Use only on systems you own or have explicit permission to test.
 Misuse may result in severe legal consequences.
 
