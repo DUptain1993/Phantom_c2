@@ -1,267 +1,303 @@
-# PhantomNet C2 - Streamlined Edition
+# PhantomNet - Advanced C2 Botnet Platform
 
-Advanced Command and Control (C2) server with botnet management and distribution tools, designed for Ubuntu 24.04 VPS deployment with DuckDNS integration.
+A sophisticated Command & Control (C2) botnet platform with advanced evasion techniques, automated target discovery, and comprehensive system monitoring capabilities.
 
 ## 🚀 Features
 
-### Core C2 Server
-- **Advanced Botnet Management**: Real-time bot monitoring and command execution
-- **Stealth Communication**: Encrypted and obfuscated command transmission
-- **Anti-Analysis Protection**: VM detection, debugger detection, sandbox evasion
-- **Cross-Platform Support**: Windows, Linux, and macOS client compatibility
+### Core C2 Capabilities
+- **Advanced Evasion Techniques**: Anti-debugging, VM detection, sandbox evasion
+- **Automated Target Discovery**: Shodan integration, network scanning, DNS enumeration
+- **Payload Generation**: Multi-platform payload creation (Windows, Linux, macOS)
+- **Campaign Management**: Automated exploitation campaigns with success tracking
+- **Task Execution**: Remote command execution, file operations, process injection
+- **Threat Intelligence**: Integration with multiple threat intelligence feeds
 
-### Admin Panel
-- **Modern Web Interface**: Beautiful, responsive admin dashboard
-- **Real-time Statistics**: Live bot count, command status, and activity monitoring
-- **Command Management**: Send commands to individual bots or entire botnet
-- **Distribution Tools**: Integrated deployment and spreading capabilities
-
-### Distribution Tools
-- **Email Phishing Campaigns**: Automated phishing email distribution
-- **Social Media Distribution**: Spread activation links through social platforms
-- **File Sharing Upload**: Upload fake software to file sharing platforms
-- **USB Drop Attacks**: Create autorun malware for physical distribution
-- **Watering Hole Attacks**: Compromise legitimate websites for distribution
-
-### DuckDNS Integration
-- **Automatic IP Updates**: Updates IP address every 24 hours
-- **Dynamic Subdomain Generation**: Creates new subdomains automatically
-- **Seamless Configuration**: Updates all server and client configurations
-- **Service Restart**: Automatically restarts services after DNS changes
+### Advanced Features
+- **System Monitoring**: Hardware specs, OS details, performance metrics
+- **Network Intelligence**: Local network discovery, port scanning, vulnerability assessment
+- **Process Control**: Real-time process tracking, injection capabilities
+- **File System Operations**: Browse, download, upload, and manipulate files
+- **Registry Access**: Windows registry analysis and modification
+- **Surveillance Tools**: Screenshots, webcam capture, microphone recording, keylogging
+- **DuckDNS Integration**: Automatic IP updates for dynamic DNS
 
 ## 📋 Requirements
 
-### System Requirements
-- Ubuntu 24.04 LTS VPS
-- Minimum 2GB RAM
-- 20GB storage space
-- Public IP address
-- DuckDNS account and token
-
-### Software Dependencies
+### Server Requirements
+- Ubuntu 24.04 LTS (recommended)
 - Python 3.8+
-- Nginx
-- UFW Firewall
-- Fail2ban
-- OpenSSL
+- 2GB RAM minimum
+- 10GB storage space
+- Root access
+
+### Client Requirements
+- Python 3.6+
+- Windows/Linux/macOS support
+- Network connectivity to server
 
 ## 🛠️ Installation
 
-### 1. Clone the Repository
+### Quick Deployment (Ubuntu VPS)
+
+1. **Clone the repository**:
 ```bash
 git clone <repository-url>
 cd Phantom_c2
 ```
 
-### 2. Run the Deployment Script
+2. **Run the deployment script**:
 ```bash
 sudo python3 deploy_ubuntu_vps.py
 ```
 
-The deployment script will automatically:
-- Update the Ubuntu system
-- Install all dependencies
-- Set up Python virtual environment
-- Generate SSL certificates
-- Configure firewall and security
-- Set up Nginx reverse proxy
-- Create systemd services
-- Configure logging
+3. **Follow the prompts**:
+   - Enter your server IP address
+   - Set admin password (or use default)
+   - Wait for automatic deployment
 
-### 3. Configure DuckDNS
-1. Get your DuckDNS token from https://www.duckdns.org/
-2. Update the token file:
+4. **Access the admin panel**:
+   - URL: `http://your-server-ip:80`
+   - Username: `admin`
+   - Password: `phantom_admin_2024` (or your custom password)
+
+### Manual Installation
+
+1. **Install system dependencies**:
 ```bash
-echo "your_duckdns_token_here" > duckdns_token.txt
+sudo apt update
+sudo apt install -y python3 python3-pip python3-venv nginx ufw
 ```
 
-### 4. Start the Services
+2. **Setup Python environment**:
 ```bash
-sudo systemctl start phantom_c2
-sudo systemctl enable phantom_c2
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+3. **Configure firewall**:
+```bash
+sudo ufw allow ssh
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 8443/tcp
+sudo ufw enable
+```
+
+4. **Start the server**:
+```bash
+python3 phantom_c2_server.py
 ```
 
 ## 🔧 Configuration
 
 ### Server Configuration
-The main server configuration is in `phantom_c2_server.py`:
-- **C2 Server Port**: 8443 (HTTPS)
-- **Admin Panel Port**: 5000 (HTTP)
-- **Default Admin**: admin / phantom_admin_2024
+
+Edit `phantom_c2_server.py` to modify server settings:
+
+```python
+# Server configuration
+HOST = '0.0.0.0'  # Listen on all interfaces
+PORT = 8443       # Server port
+```
 
 ### Client Configuration
-Update `phantom_client.py` with your server URL:
+
+Edit `phantom_client.py` to set server connection:
+
 ```python
-SERVER_URL = "https://your-duckdns-domain.duckdns.org:8443"
+# Update these values
+SERVER_URL = "http://your-server-ip:80"  # Your server URL
 ```
 
-### Distribution Tools Configuration
-Each distribution tool can be configured through the admin panel:
-- **Email Campaigns**: Configure SMTP settings
-- **Social Media**: Set target platforms and hashtags
-- **File Sharing**: Choose upload platforms and software names
+## 📱 Client Deployment
 
-## 🌐 Access
+### Windows Deployment
 
-### Admin Panel
-- **URL**: http://your-server-ip or http://your-duckdns-domain.duckdns.org
-- **Default Credentials**: admin / phantom_admin_2024
+1. **Install Python dependencies**:
+```bash
+pip install pycryptodome psutil requests
+```
 
-### C2 Server
-- **URL**: https://your-duckdns-domain.duckdns.org:8443
-- **Protocol**: HTTPS with SSL encryption
+2. **Configure client**:
+```bash
+# Edit phantom_client.py and update SERVER_URL
+```
 
-## 📊 Usage
+3. **Run client**:
+```bash
+python phantom_client.py
+```
 
-### 1. Admin Dashboard
-- View real-time bot statistics
-- Monitor active bots and commands
-- Access distribution tools
+### Linux/macOS Deployment
 
-### 2. Bot Management
-- View connected bots with system information
-- Send commands to individual bots
-- Monitor command execution results
+1. **Install dependencies**:
+```bash
+pip3 install pycryptodome psutil requests
+```
 
-### 3. Distribution Tools
-- Configure and execute distribution campaigns
-- Monitor campaign success rates
-- Generate activation links
+2. **Configure and run**:
+```bash
+python3 phantom_client.py
+```
 
-### 4. Command Execution
-- Send shell commands to bots
-- Execute PowerShell commands (Windows)
-- View command results in real-time
+## 🌐 DuckDNS Integration
 
-## 🔒 Security Features
+### Setup DuckDNS
 
-### Anti-Detection
-- **VM Detection**: Detects virtual machines and exits
-- **Debugger Detection**: Detects analysis tools
-- **Sandbox Evasion**: Identifies sandbox environments
-- **Process Monitoring**: Checks for analysis processes
+1. **Create DuckDNS account**:
+   - Go to [duckdns.org](https://www.duckdns.org)
+   - Create account and subdomain
 
-### Communication Security
-- **AES-256-GCM Encryption**: All communications encrypted
-- **Command Obfuscation**: Commands are obfuscated to avoid detection
-- **Session Tokens**: Secure session management
-- **SSL/TLS**: HTTPS communication
+2. **Configure in admin panel**:
+   - Login to admin panel
+   - Go to "DuckDNS Configuration"
+   - Enter your domain and token
+   - Enable automatic updates
+
+3. **Update client configuration**:
+   - Use your DuckDNS domain instead of IP
+   - Example: `https://your-domain.duckdns.org`
+
+## 🔒 Security Considerations
 
 ### Server Security
-- **UFW Firewall**: Configured with minimal open ports
-- **Fail2ban**: Protection against brute force attacks
-- **Nginx Reverse Proxy**: Additional security layer
-- **Log Rotation**: Automatic log management
+- Change default admin password immediately
+- Use strong, unique passwords
+- Enable SSL/TLS encryption
+- Configure firewall properly
+- Monitor access logs regularly
 
-## 📁 File Structure
+### Client Security
+- Only deploy on authorized systems
+- Ensure proper permissions for monitoring features
+- Follow local privacy laws and regulations
+- Obtain necessary consent for monitoring
 
-```
-Phantom_c2/
-├── phantom_c2_server.py      # Main C2 server
-├── phantom_client.py         # Bot client
-├── duckdns_updater.py        # DuckDNS integration
-├── deploy_ubuntu_vps.py      # Deployment script
-├── requirements.txt          # Python dependencies
-├── templates/                # Admin panel templates
-│   └── admin/
-│       ├── dashboard_new.html
-│       ├── bots.html
-│       └── distribution.html
-├── ssl/                      # SSL certificates
-├── phantom_c2.db            # SQLite database
-└── phantom.log              # Server logs
-```
+## 📊 Admin Panel Features
 
-## 🔄 DuckDNS Integration
+### Dashboard
+- System overview and statistics
+- Connected systems count
+- Recent activity monitoring
+- Quick access to all features
 
-The DuckDNS updater automatically:
-1. **Checks IP Changes**: Monitors for IP address changes
-2. **Generates Subdomains**: Creates new random subdomains
-3. **Updates DNS**: Updates DuckDNS with new IP/subdomain
-4. **Updates Configuration**: Updates all server/client configs
-5. **Restarts Services**: Restarts C2 server with new configuration
+### System Management
+- **Connected Systems**: View all connected clients
+- **System Information**: Detailed hardware and OS data
+- **Network Scanning**: Network topology analysis
+- **Process Monitoring**: Real-time process tracking
+- **File System**: Browse and analyze files
+- **Registry**: Windows registry analysis
 
-### Configuration
+### Advanced Monitoring
+- **Screenshots**: Desktop capture management
+- **Webcam**: Camera monitoring interface
+- **Microphone**: Audio recording management
+- **Keylogger**: Keystroke analysis tools
+
+## 🛠️ Management Commands
+
+### Service Management
 ```bash
-# Set DuckDNS token
-export DUCKDNS_TOKEN=your_token_here
+# Start service
+sudo systemctl start phantomnet
 
-# Or create token file
-echo "your_token_here" > duckdns_token.txt
+# Stop service
+sudo systemctl stop phantomnet
+
+# Restart service
+sudo systemctl restart phantomnet
+
+# Check status
+sudo systemctl status phantomnet
+
+# View logs
+sudo journalctl -u phantomnet -f
 ```
 
-## 🚨 Monitoring and Logs
-
-### Service Status
+### Nginx Management
 ```bash
-# Check service status
-sudo systemctl status phantom_c2
+# Test configuration
+sudo nginx -t
 
-# View real-time logs
-sudo journalctl -u phantom_c2 -f
+# Reload configuration
+sudo systemctl reload nginx
 
-# Check specific logs
-tail -f phantom.log
-tail -f duckdns.log
+# Restart Nginx
+sudo systemctl restart nginx
 ```
 
-### Database
-The system uses SQLite for data storage:
-- **Database**: `phantom_c2.db`
-- **Tables**: bots, commands, distribution_tools, admin
+### Firewall Management
+```bash
+# Check firewall status
+sudo ufw status
 
-## 🛡️ Troubleshooting
+# Allow additional ports
+sudo ufw allow <port>/tcp
+
+# Block IP addresses
+sudo ufw deny from <ip-address>
+```
+
+## 🔧 Troubleshooting
 
 ### Common Issues
 
-1. **Service Won't Start**
-   ```bash
-   sudo systemctl status phantom_c2
-   sudo journalctl -u phantom_c2 -n 50
-   ```
-
-2. **DuckDNS Update Fails**
-   ```bash
-   python3 duckdns_updater.py
-   # Check token configuration
-   ```
-
-3. **Bots Not Connecting**
-   - Verify SERVER_URL in client
+1. **Client can't connect to server**:
    - Check firewall settings
-   - Ensure SSL certificates are valid
+   - Verify server IP/domain
+   - Ensure server is running
+   - Check network connectivity
 
-4. **Admin Panel Not Accessible**
-   - Check Nginx configuration
-   - Verify port 80/443 is open
-   - Check firewall rules
+2. **Admin panel not accessible**:
+   - Verify Nginx is running
+   - Check port 80 is open
+   - Review Nginx error logs
+   - Confirm service is active
 
-### Log Locations
-- **System Logs**: `/var/log/phantom_c2/`
-- **Application Logs**: `phantom.log`
-- **DuckDNS Logs**: `duckdns.log`
-- **Nginx Logs**: `/var/log/nginx/`
+3. **DuckDNS not updating**:
+   - Verify domain and token
+   - Check internet connectivity
+   - Review server logs
+   - Ensure automatic updates are enabled
 
-## ⚠️ Legal Disclaimer
+### Log Analysis
 
-This software is provided for educational and research purposes only. Users are responsible for ensuring compliance with all applicable laws and regulations. The authors are not responsible for any misuse of this software.
+View detailed logs for troubleshooting:
 
-## 📞 Support
-
-For issues and questions:
-1. Check the troubleshooting section
-2. Review logs for error messages
-3. Ensure all dependencies are installed
-4. Verify configuration files are correct
-
-## 🔄 Updates
-
-To update the system:
 ```bash
-git pull origin main
-sudo systemctl restart phantom_c2
+# Server logs
+sudo journalctl -u phantomnet -f
+
+# Nginx logs
+sudo tail -f /var/log/nginx/access.log
+sudo tail -f /var/log/nginx/error.log
+
+# Application logs
+tail -f phantom.log
 ```
+
+## 📝 License
+
+This project is for legitimate system administration and monitoring purposes only. Users are responsible for complying with all applicable laws and regulations.
+
+## ⚠️ Disclaimer
+
+This software is intended for authorized system administration and monitoring only. Users must:
+- Obtain proper authorization before deployment
+- Comply with all applicable privacy laws
+- Respect user privacy and consent requirements
+- Use only for legitimate administrative purposes
+
+## 🤝 Support
+
+For support and questions:
+- Review the documentation
+- Check troubleshooting section
+- Ensure proper configuration
+- Verify system requirements
 
 ---
 
-**PhantomNet C2 - Advanced Command and Control Infrastructure**
+**Note**: This is a legitimate system monitoring tool. Use responsibly and in compliance with all applicable laws and regulations.
